@@ -29,12 +29,9 @@ for libname in libnames:
     if lib is None:
         lib = util.find_library(libname)
 if lib is None:
-    if os.name == 'posix':
-        print('libniScope_32.so not found, is NI-SCOPE installed?')
-    raise ImportError
     if os.name == 'nt':
-        print('niscope.dll not found')
-    raise ImportError
+        raise ImportError('niscope.dll not found, is NI-SCOPE installed?')
+    raise ImportError('libniScope_32.so not found, is NI-SCOPE installed?')
 if os.name == 'posix':
     libniScope = ctypes.cdll.LoadLibrary(lib)
 if os.name == 'nt':
@@ -57,7 +54,7 @@ class Scope(ViSession):
             else:
                 new_args.append(a)
         status = func(*new_args)
-        if status is not 0:
+        if status != 0:
             message = self.errorHandler(status)
             raise Exception(message)
         return status
@@ -326,7 +323,7 @@ no longer want to export and set outputTerminal to NISCOPE_VAL_NONE.
         each channel you enable with ConfigureVertical.
         """
         status = self.CALL("InitiateAcquisition", self)
-        return Acquisition()
+        return Acquisition(self)
 
     def Abort(self):
         """
@@ -577,11 +574,18 @@ single record acquisition.
 
 
 class Acquisition(object):
+    """
+    The waveforms of an initiated acquisition.
+
+    Iterating fetches the acquisition from the digitizer once and yields
+    each acquired waveform (one column of the Fetch buffer) in turn.
+    """
+
+    def __init__(self, scope, channelList="0"):
+        self.scope = scope
+        self.channelList = channelList
+
     def __iter__(self):
-        class iterator(object):
-            def __iter__(self):
-                pass
-
-            def __next__(self):
-
-                return self.scope.Fetch()
+        data = self.scope.Fetch(self.channelList)
+        for record in range(data.shape[1]):
+            yield data[:, record]
