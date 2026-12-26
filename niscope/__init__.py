@@ -581,11 +581,11 @@ class Acquisition(object):
     each acquired waveform (one column of the Fetch buffer) in turn.
     """
 
-    def __init__(self, scope, channelList="0"):
+    def __init__(self, scope, channel_list="0"):
         self.scope = scope
-        self.channelList = channelList
+        self.channel_list = channel_list
 
     def __iter__(self):
-        data = self.scope.Fetch(self.channelList)
+        data = self.scope.Fetch(self.channel_list)
         for record in range(data.shape[1]):
             yield data[:, record]
