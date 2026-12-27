@@ -278,8 +278,8 @@ class Scope(ViSession):
             holdoff = 0				,
             delay = 0: (
                             ViConstString(triggerSource		),
-                            ViBoolean(enableDCestore		),
-                            ATTR_TV_TRIGGER_SIGNAL_FORMAT(signalFormat	),
+                            ViBoolean(enableDCRestore		),
+                            ViInt32(signalFormat		),
                             ViInt32(event			),
                             ViInt32(lineNumber		),
                             ViInt32(polarity		),
@@ -366,6 +366,11 @@ no longer want to export and set outputTerminal to NISCOPE_VAL_NONE.
         State caching is enabled and the currently cached value is inva-
         lid.
         """
+        # Python types name the matching VISA type, as in SetAttribute.
+        attrType = {float: ViReal64,
+                    int: ViInt32,
+                    bool: ViBoolean,
+                    }.get(attrType, attrType)
         var = attrType()
         self.CALL("GetAttribute" + attrType.__name__,
                   self,

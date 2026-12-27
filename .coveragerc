@@ -1,0 +1,3 @@
+[run]
+# Paths in coverage.xml relative to the repo root, so SonarCloud can match them.
+relative_files = True
