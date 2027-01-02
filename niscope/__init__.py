@@ -16,7 +16,6 @@ import os
 # import textwrap
 import numpy
 from numpy import zeros, float64
-# import warnings
 from niscope.niScopeTypes import *
 from niscope.niScopeTypes import ViInt32
 
@@ -564,13 +563,13 @@ single record acquisition.
         MAX_ERROR_DESCRIPTION = (
             IVI_MAX_MESSAGE_BUF_SIZE * 2 + MAX_FUNCTION_NAME_SIZE + 75)
 
-        errorSource = ctypes.create_string_buffer(MAX_FUNCTION_NAME_SIZE)
-        errorDescription = ctypes.create_string_buffer(MAX_ERROR_DESCRIPTION)
+        error_source = ctypes.create_string_buffer(MAX_FUNCTION_NAME_SIZE)
+        error_description = ctypes.create_string_buffer(MAX_ERROR_DESCRIPTION)
         self.CALL("errorHandler", self,
                   ViInt32(errorCode),
-                  errorSource,
-                  errorDescription)
-        return errorDescription.value
+                  error_source,
+                  error_description)
+        return error_description.value
 
     def error_message(self, errorCode):
         """Not implemented: errorHandler() gives the driver's description."""

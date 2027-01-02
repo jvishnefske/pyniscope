@@ -976,5 +976,5 @@ WARNINGS = {
 # The public names of this module are its VISA types and constants; the
 # ctypes module it builds them from is not re-exported by
 # `from niscope.niScopeTypes import *`.
-__all__ = [_name for _name, _value in list(globals().items())
+__all__ = [_name for _name, _value in globals().items()
            if not _name.startswith('_') and _value is not ctypes]
