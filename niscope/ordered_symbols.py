@@ -1798,3 +1798,8 @@ VI_WIDTH_64 = (8)
 VI_WIDTH_8 = (1)
 VI_WRITE_BUF = (2)
 VI_WRITE_BUF_DISCARD = (8)
+
+# The public names of this module are its constants, all of them upper case;
+# `from niscope.ordered_symbols import *` takes exactly these.
+__all__ = [_name for _name in list(globals())
+           if _name.isupper() and not _name.startswith("_")]

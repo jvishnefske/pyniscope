@@ -35,8 +35,8 @@ class TestNIScope(unittest.TestCase):
         self.scope.ConfigureVertical(channelList="1")
         self.scope.ConfigureTrigger('Immediate')
         self.scope.InitiateAcquisition()
-        import numpy
         data = self.scope.Fetch("0,1")
+        self.assertEqual(data.shape[0], self.scope.RecordLength)
 
     def test_acquisition_2channels_2records(self):
         self.scope.ConfigureHorizontalTiming(numRecords=2)
@@ -54,7 +54,6 @@ class TestNIScope(unittest.TestCase):
             print("actualSamples", info.actualSamples)
             print("gain", info.gain)
             print("offset", info.offset)
-        del data
 
     def test_autosetup(self):
         self.scope.AutoSetup()
