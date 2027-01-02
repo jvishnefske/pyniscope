@@ -4,7 +4,7 @@ import ctypes.util
 import importlib
 import sys
 import unittest
-from unittest import mock
+import unittest.mock
 
 import numpy
 
@@ -25,8 +25,8 @@ class FakeLibrary(object):
 def import_niscope(fake):
     sys.modules.pop('niscope', None)
     loader = 'windll' if hasattr(ctypes, 'windll') else 'cdll'
-    with mock.patch.object(ctypes.util, 'find_library', return_value='niScope_64'), \
-            mock.patch.object(getattr(ctypes, loader), 'LoadLibrary', return_value=fake):
+    with unittest.mock.patch.object(ctypes.util, 'find_library', return_value='niScope_64'), \
+            unittest.mock.patch.object(getattr(ctypes, loader), 'LoadLibrary', return_value=fake):
         return importlib.import_module('niscope')
 
 
@@ -76,7 +76,7 @@ class TestMissingLibrary(unittest.TestCase):
 
     def test_import_without_driver_raises_import_error_with_reason(self):
         sys.modules.pop('niscope', None)
-        with mock.patch.object(ctypes.util, 'find_library', return_value=None):
+        with unittest.mock.patch.object(ctypes.util, 'find_library', return_value=None):
             with self.assertRaises(ImportError) as raised:
                 importlib.import_module('niscope')
         self.assertIn('NI-SCOPE', str(raised.exception))

@@ -9,14 +9,13 @@ from __future__ import print_function
 __all__ = []
 
 from niscope.ordered_symbols import *
+import ctypes
+import ctypes.util
 import os
 # import sys
 # import textwrap
 import numpy
 from numpy import zeros, float64
-from ctypes import create_string_buffer, byref, util
-# import ctypes
-# import ctypes.util
 # import warnings
 from niscope.niScopeTypes import *
 from niscope.niScopeTypes import ViInt32
@@ -27,7 +26,7 @@ libnames = ['niScope_32', 'niScope_64']
 lib = None
 for libname in libnames:
     if lib is None:
-        lib = util.find_library(libname)
+        lib = ctypes.util.find_library(libname)
 if lib is None:
     if os.name == 'nt':
         raise ImportError('niscope.dll not found, is NI-SCOPE installed?')
@@ -64,11 +63,11 @@ class Scope(ViSession):
         ViSession.__init__(self, 0)
         if not isinstance(resourceName, bytes):
             resourceName = resourceName.encode('utf-8')
-        status = self.CALL('init',
-                           ViRsrc(resourceName),
-                           ViBoolean(IDQuery),
-                           ViBoolean(resetDevice),
-                           byref(self))
+        self.CALL('init',
+                  ViRsrc(resourceName),
+                  ViBoolean(IDQuery),
+                  ViBoolean(resetDevice),
+                  ctypes.byref(self))
         return None
 
     def AutoSetup(self):
@@ -90,7 +89,7 @@ class Scope(ViSession):
         form record.
         """
         acquisitionType = ViInt32(acqType)
-        status = self.CALL("ConfigureAcquisition", self, acquisitionType)
+        self.CALL("ConfigureAcquisition", self, acquisitionType)
 
     def ConfigureHorizontalTiming(self,
                                   sampleRate=20000000,
@@ -103,12 +102,12 @@ class Scope(ViSession):
         a multirecord acquisition in terms of minimum sample rate.
         """
         self.RecordLength = numPts
-        status = self.CALL('ConfigureHorizontalTiming', self,
-                           ViReal64(sampleRate),
-                           ViInt32(numPts),
-                           ViReal64(refPosition),
-                           ViInt32(numRecords),
-                           ViBoolean(enforceRealtime))
+        self.CALL('ConfigureHorizontalTiming', self,
+                  ViReal64(sampleRate),
+                  ViInt32(numPts),
+                  ViReal64(refPosition),
+                  ViInt32(numRecords),
+                  ViBoolean(enforceRealtime))
         return
 
     def ConfigureChanCharacteristics(self, chanList, impedance, maxFrequency):
@@ -288,7 +287,7 @@ class Scope(ViSession):
                             ViReal64(delay			)
             ),
         }[trigger_type](**settings)
-        status = self.CALL("ConfigureTrigger" + trigger_type, self, *args)
+        self.CALL("ConfigureTrigger" + trigger_type, self, *args)
 
     def ExportSignal(self, signal=NISCOPE_VAL_REF_TRIGGER, outputTerminal=NISCOPE_VAL_RTSI_0, signalIdentifier=""):
         """
@@ -322,7 +321,7 @@ no longer want to export and set outputTerminal to NISCOPE_VAL_NONE.
         and waits for a trigger. The digitizer acquires a waveform for 
         each channel you enable with ConfigureVertical.
         """
-        status = self.CALL("InitiateAcquisition", self)
+        self.CALL("InitiateAcquisition", self)
         return Acquisition(self)
 
     def Abort(self):
@@ -340,8 +339,8 @@ no longer want to export and set outputTerminal to NISCOPE_VAL_NONE.
         output parameter.
         """
         acq_status = ViInt32()
-        status = self.CALL("AcquisitionStatus", self,
-                           byref(acq_status))
+        self.CALL("AcquisitionStatus", self,
+                  ctypes.byref(acq_status))
         return acq_status.value
 
     def Commit(self):
@@ -351,7 +350,7 @@ no longer want to export and set outputTerminal to NISCOPE_VAL_NONE.
         immediately reflected in the hardware. This function is support-
         ed for the NI 5122/5124 only.
         """
-        status = self.CALL("Commit", self)
+        self.CALL("Commit", self)
 
     def GetAttribute(self, attribute, attrType, channelList=""):
         """
@@ -376,7 +375,7 @@ no longer want to export and set outputTerminal to NISCOPE_VAL_NONE.
                   self,
                   ViConstString(channelList),
                   ViAttr(attribute),
-                  byref(var))
+                  ctypes.byref(var))
         return var.value
 
     def SetAttribute(self, attribute, value, channelList=""):
@@ -437,7 +436,6 @@ no longer want to export and set outputTerminal to NISCOPE_VAL_NONE.
             buf = zeros([self.RecordLength,
                          numberOfChannels * numAcquiredWaveforms], order="F", dtype=numpy.float64)
             samplesPerRecord = buf.shape[0]
-            numberOfRecords = buf.shape[1]
         else:
             samplesPerRecord = buf.shape[0]
             numberOfRecords = buf.shape[1]
@@ -455,13 +453,13 @@ no longer want to export and set outputTerminal to NISCOPE_VAL_NONE.
         wfmInfoArray = wfmInfo * numAcquiredWaveforms
         self.info = wfmInfoArray()
 
-        status = self.CALL("Fetch" + data_type, self,
-                           ViConstString(channelList),
-                           ViReal64(timeout),
-                           ViInt32(samplesPerRecord),
-                           buf.ctypes.data,
-                           byref(self.info)
-                           )
+        self.CALL("Fetch" + data_type, self,
+                  ViConstString(channelList),
+                  ViReal64(timeout),
+                  ViInt32(samplesPerRecord),
+                  buf.ctypes.data,
+                  ctypes.byref(self.info)
+                  )
         return buf
 
     @property
@@ -526,7 +524,7 @@ single record acquisition.
         waveformArray of the ReadWaveform and FetchWaveform functions. 
         """
         record = ViInt32()
-        self.CALL("ActualRecordLength", self, byref(record))
+        self.CALL("ActualRecordLength", self, ctypes.byref(record))
         return record.value
 
     def ActualNumWfms(self, channelList="0"):
@@ -536,7 +534,7 @@ single record acquisition.
         """
         chan = ViConstString(channelList)
         numWfms = ViInt32()
-        self.CALL("ActualNumWfms", self, chan, byref(numWfms))
+        self.CALL("ActualNumWfms", self, chan, ctypes.byref(numWfms))
         return numWfms.value
 
     @property
@@ -557,7 +555,7 @@ single record acquisition.
         When you are finished using an instrument driver session, you 
         must call this function to perform the following actions:
         """
-        status = self.CALL("close", self)
+        self.CALL("close", self)
 
     def errorHandler(self, errorCode):
         MAX_FUNCTION_NAME_SIZE = 55
@@ -566,8 +564,8 @@ single record acquisition.
         MAX_ERROR_DESCRIPTION = (
             IVI_MAX_MESSAGE_BUF_SIZE * 2 + MAX_FUNCTION_NAME_SIZE + 75)
 
-        errorSource = create_string_buffer(MAX_FUNCTION_NAME_SIZE)
-        errorDescription = create_string_buffer(MAX_ERROR_DESCRIPTION)
+        errorSource = ctypes.create_string_buffer(MAX_FUNCTION_NAME_SIZE)
+        errorDescription = ctypes.create_string_buffer(MAX_ERROR_DESCRIPTION)
         self.CALL("errorHandler", self,
                   ViInt32(errorCode),
                   errorSource,
@@ -575,7 +573,8 @@ single record acquisition.
         return errorDescription.value
 
     def error_message(self, errorCode):
-        IVI_MAX_MESSAGE_LEN = 255
+        """Not implemented: errorHandler() gives the driver's description."""
+        return None
 
 
 class Acquisition(object):
